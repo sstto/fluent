@@ -72,14 +72,36 @@
   // --- Collect translatable elements ---
 
   function collectElements() {
+    // Phase 1: collect semantic text elements
     const els = Array.from(document.body.querySelectorAll(TRANSLATABLE)).filter(el => {
-      if (!el.innerText?.trim()) return false;
+      if (!(el.innerText ?? el.textContent)?.trim()) return false;
       if (el.closest(SKIP_CLOSEST)) return false;
-      if (el.closest('#pt-indicator')) return false;
+      if (el.closest('#pt-indicator, #pt-cards, #pt-bubble')) return false;
       return true;
     });
-    // Deduplicate: if a parent and its descendant are both selected, keep only the descendant
-    return els.filter(el => !els.some(other => other !== el && el.contains(other)));
+
+    // Phase 2: find text-bearing divs/sections not already covered
+    const covered = new Set(els);
+    const extras = Array.from(document.body.querySelectorAll('div, section, article, aside')).filter(el => {
+      if (!(el.innerText ?? el.textContent)?.trim()) return false;
+      if (el.closest(SKIP_CLOSEST)) return false;
+      if (el.closest('#pt-indicator, #pt-cards, #pt-bubble')) return false;
+      // Only leaf divs: has direct text nodes but no child blocks that are already collected
+      const hasDirectText = Array.from(el.childNodes).some(
+        n => n.nodeType === Node.TEXT_NODE && n.textContent.trim()
+      );
+      if (!hasDirectText) return false;
+      // Skip if any child is already in our list
+      for (const c of covered) {
+        if (el.contains(c)) return false;
+      }
+      return true;
+    });
+
+    const all = [...els, ...extras];
+
+    // Deduplicate: remove parent if it contains another collected element
+    return all.filter(el => !all.some(other => other !== el && el.contains(other)));
   }
 
   // --- Translate page ---
@@ -171,12 +193,15 @@
 
         showIndicator(`번역 중 (${engine})... (${i + 1}/${total})`, 'pt-progress');
 
+        let allNodesDone = true;
         for (const textNode of textNodes) {
+          if (state !== 'translating') { allNodesDone = false; break; }
           const text = textNode.textContent.trim();
           if (text) textNode.textContent = await doTranslate(text, srcLang, 'ko');
         }
 
-        store.get(id).translatedHtml = el.innerHTML;
+        // Only cache if all text nodes were translated (not interrupted mid-element)
+        if (allNodesDone) store.get(id).translatedHtml = el.innerHTML;
       }
 
       if (state === 'translating') {
