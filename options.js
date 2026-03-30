@@ -18,6 +18,7 @@
   const $enableSummarize = document.getElementById('enable-summarize');
   const $enableRewrite = document.getElementById('enable-rewrite');
   const $enableBubble = document.getElementById('enable-bubble');
+  const $nanoTranslate = document.getElementById('nano-translate');
   const $btnSave = document.getElementById('btn-save');
   const $btnClear = document.getElementById('btn-clear');
   const $toast = document.getElementById('toast');
@@ -26,7 +27,7 @@
 
   function loadSettings() {
     chrome.storage.local.get(
-      ['pt_rewriter_context_ko', 'pt_rewriter_context_en', 'pt_rewriter_tone', 'pt_summarize_type', 'pt_summarize_length', 'pt_max_cards', 'pt_disable_translate', 'pt_disable_summarize', 'pt_disable_rewrite', 'pt_enable_bubble'],
+      ['pt_rewriter_context_ko', 'pt_rewriter_context_en', 'pt_rewriter_tone', 'pt_summarize_type', 'pt_summarize_length', 'pt_max_cards', 'pt_disable_translate', 'pt_disable_summarize', 'pt_disable_rewrite', 'pt_enable_bubble', 'pt_nano_translate'],
       (result) => {
         $contextKo.value = result.pt_rewriter_context_ko ?? DEFAULT_CONTEXT_KO;
         $contextEn.value = result.pt_rewriter_context_en ?? DEFAULT_CONTEXT_EN;
@@ -38,6 +39,7 @@
         $enableSummarize.checked = !result.pt_disable_summarize;
         $enableRewrite.checked = !result.pt_disable_rewrite;
         $enableBubble.checked = result.pt_enable_bubble !== false;
+        $nanoTranslate.checked = !!result.pt_nano_translate;
       }
     );
   }
@@ -59,6 +61,7 @@
       pt_disable_summarize: !$enableSummarize.checked,
       pt_disable_rewrite: !$enableRewrite.checked,
       pt_enable_bubble: $enableBubble.checked,
+      pt_nano_translate: $nanoTranslate.checked,
     }, () => {
       showToast();
     });

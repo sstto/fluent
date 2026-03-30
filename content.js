@@ -250,10 +250,52 @@
         if (bubble) bubble.style.display = 'none';
       }
     }
+    if (changes.pt_nano_translate) {
+      useNanoTranslate = !!changes.pt_nano_translate.newValue;
+      nanoSession = null; // reset session
+    }
   });
 
   function detectLang(text) {
     return /[\uac00-\ud7af]/.test(text) ? 'ko' : 'en';
+  }
+
+  // --- Gemini Nano translation via Prompt API ---
+
+  let nanoSession = null;
+  let useNanoTranslate = false;
+
+  chrome.storage.local.get('pt_nano_translate', (r) => {
+    useNanoTranslate = !!r.pt_nano_translate;
+  });
+
+  const LANG_NAMES = { ko: 'Korean', en: 'English', ja: 'Japanese', es: 'Spanish', fr: 'French', zh: 'Chinese', de: 'German' };
+
+  async function getNanoSession() {
+    if (nanoSession) return nanoSession;
+    nanoSession = await LanguageModel.create({
+      expectedInputs: [{ type: 'text' }],
+      expectedOutputs: [{ type: 'text' }],
+    });
+    return nanoSession;
+  }
+
+  async function nanoTranslate(text, srcLang, tgtLang) {
+    const session = await getNanoSession();
+    const srcName = LANG_NAMES[srcLang] || srcLang;
+    const tgtName = LANG_NAMES[tgtLang] || tgtLang;
+    const prompt = `Translate the following ${srcName} text to ${tgtName}. Output ONLY the translation, nothing else.\n\n${text}`;
+    return await session.prompt(prompt);
+  }
+
+  // Generic translate function: uses Nano or Translator API based on setting
+  async function doTranslate(text, srcLang, tgtLang) {
+    if (useNanoTranslate && 'LanguageModel' in self) {
+      return await nanoTranslate(text, srcLang, tgtLang);
+    }
+    if (!('Translator' in self)) throw new Error('Translator API 미지원');
+    const t = await Translator.create({ sourceLanguage: srcLang, targetLanguage: tgtLang });
+    return await t.translate(text);
   }
 
   const REWRITER_SUPPORTED_LANGS = new Set(['en', 'es', 'ja']);
@@ -617,26 +659,14 @@
   async function translateSelectionToCard(text) {
     removeSelBtnGroup();
 
-    if (!('Translator' in self)) {
-      flashIndicator('Translator API 미지원 (Chrome 138+)', 'pt-error', 3000);
-      return;
-    }
+    const srcLang = detectLang(text);
+    const tgtLang = srcLang === 'ko' ? 'en' : 'ko';
+    const engine = useNanoTranslate ? 'Nano' : 'API';
 
-    const isKorean = /[\uac00-\ud7af]/.test(text);
-    const pageLang = getSourceLang();
-    const srcLang = isKorean ? 'ko' : pageLang;
-    const tgtLang = isKorean ? (pageLang === 'ko' ? 'en' : pageLang) : 'ko';
-
-    const { card, bodyEl } = addCard(`번역 ${srcLang}\u2192${tgtLang}`, text, '번역 중\u2026');
+    const { card, bodyEl } = addCard(`번역 ${srcLang}\u2192${tgtLang} (${engine})`, text, '번역 중\u2026');
 
     try {
-      const key = `${srcLang}-${tgtLang}`;
-      if (!translateSelectionToCard._cache) translateSelectionToCard._cache = {};
-      if (!translateSelectionToCard._cache[key]) {
-        translateSelectionToCard._cache[key] = await Translator.create({ sourceLanguage: srcLang, targetLanguage: tgtLang });
-      }
-
-      const result = await translateSelectionToCard._cache[key].translate(text);
+      const result = await doTranslate(text, srcLang, tgtLang);
       bodyEl.textContent = result || '번역 결과가 비어있습니다';
       finalizeCard(card);
     } catch (err) {
@@ -817,19 +847,17 @@
     const ctx = getEditableText();
     if (!ctx) { flashIndicator('입력 필드를 선택하세요', 'pt-info'); return; }
     if (!ctx.text) { flashIndicator('번역할 텍스트가 없습니다', 'pt-info'); return; }
-    if (!('Translator' in self)) { flashIndicator('Translator API 미지원 (Chrome 138+)', 'pt-error', 3000); return; }
 
     const srcLang = detectLang(ctx.text);
     const tgtLang = srcLang === 'ko' ? 'en' : 'ko';
+    const engine = useNanoTranslate ? 'Nano' : 'API';
 
     try {
-      showIndicator(`번역 인스턴스 생성 중 (${srcLang} \u2192 ${tgtLang})\u2026`, 'pt-progress');
-      const t = await Translator.create({ sourceLanguage: srcLang, targetLanguage: tgtLang });
-      showIndicator(`번역 중 (${srcLang} \u2192 ${tgtLang})\u2026`, 'pt-progress');
-      const result = await t.translate(ctx.text);
+      showIndicator(`번역 중 (${srcLang} \u2192 ${tgtLang}, ${engine})\u2026`, 'pt-progress');
+      const result = await doTranslate(ctx.text, srcLang, tgtLang);
       if (!result) { flashIndicator('번역 결과가 비어있습니다', 'pt-error', 2000); return; }
       replaceEditableText(ctx, result);
-      const card = renderCard(`번역 ${srcLang}\u2192${tgtLang}`, ctx.text, result, false);
+      const card = renderCard(`번역 ${srcLang}\u2192${tgtLang} (${engine})`, ctx.text, result, false);
       attachBodyCopy(card); saveCards();
       flashIndicator('번역 완료', 'pt-done', 2000);
     } catch (err) {
