@@ -8,6 +8,7 @@
   const DEFAULT_SUMMARIZE_LENGTH = 'short';
   const DEFAULT_MAX_CARDS = 10;
 
+  const $translatePrompt = document.getElementById('translate-prompt');
   const $contextKo = document.getElementById('context-ko');
   const $contextEn = document.getElementById('context-en');
   const $tone = document.getElementById('tone');
@@ -31,8 +32,9 @@
 
   function loadSettings() {
     chrome.storage.local.get(
-      ['pt_rewriter_context_ko', 'pt_rewriter_context_en', 'pt_rewriter_tone', 'pt_summarize_type', 'pt_summarize_length', 'pt_max_cards', 'pt_disable_translate', 'pt_disable_summarize', 'pt_disable_rewrite', 'pt_enable_bubble', 'pt_nano_translate', 'pt_nano_threshold'],
+      ['pt_translate_prompt', 'pt_rewriter_context_ko', 'pt_rewriter_context_en', 'pt_rewriter_tone', 'pt_summarize_type', 'pt_summarize_length', 'pt_max_cards', 'pt_disable_translate', 'pt_disable_summarize', 'pt_disable_rewrite', 'pt_enable_bubble', 'pt_nano_translate', 'pt_nano_threshold'],
       (result) => {
+        $translatePrompt.value = result.pt_translate_prompt ?? 'Translate naturally and accurately, preserving the original tone and meaning. Use appropriate formality for the target language. Keep technical terms, proper nouns, and code as-is. Output ONLY the translation.';
         $contextKo.value = result.pt_rewriter_context_ko ?? DEFAULT_CONTEXT_KO;
         $contextEn.value = result.pt_rewriter_context_en ?? DEFAULT_CONTEXT_EN;
         $tone.value = result.pt_rewriter_tone ?? DEFAULT_TONE;
@@ -58,6 +60,7 @@
     const maxCards = parseInt($maxCards.value, 10) || DEFAULT_MAX_CARDS;
 
     chrome.storage.local.set({
+      pt_translate_prompt: $translatePrompt.value.trim() || '',
       pt_rewriter_context_ko: $contextKo.value.trim() || DEFAULT_CONTEXT_KO,
       pt_rewriter_context_en: $contextEn.value.trim() || DEFAULT_CONTEXT_EN,
       pt_rewriter_tone: $tone.value,

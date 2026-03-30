@@ -519,7 +519,21 @@
       <p class="copy-hint">* 보안 정책으로 chrome:// 주소는 자동으로 열 수 없습니다. 주소를 클릭하여 선택한 후 복사해서 주소창에 붙여넣으세요.</p>
     </div>
 
-    <!-- 2. Rewriter Prompt Settings -->
+    <!-- 2. Translation Prompt Settings -->
+    <div class="section">
+      <div class="section-title">
+        <svg viewBox="0 0 16 16" fill="currentColor" width="16" height="16"><path d="M1.5 1h6a.5.5 0 01.5.5v3a.5.5 0 01-.5.5h-6a.5.5 0 01-.5-.5v-3a.5.5 0 01.5-.5zm8 5h6a.5.5 0 01.5.5v3a.5.5 0 01-.5.5h-6a.5.5 0 01-.5-.5v-3a.5.5 0 01.5-.5zM6 8.5a.5.5 0 01.5-.5h1a.5.5 0 010 1H7v2h1.5a.5.5 0 010 1h-4a.5.5 0 010-1H6V8.5z"/></svg>
+        번역 프롬프트 설정 (Nano)
+      </div>
+      <div class="notice" style="margin-bottom: 14px;">Gemini Nano 번역에만 적용됩니다. Translator API는 프롬프트를 지원하지 않습니다.</div>
+      <div class="field">
+        <label for="translate-prompt">번역 지시 프롬프트</label>
+        <textarea id="translate-prompt" rows="3"></textarea>
+        <p class="field-hint">번역 스타일, 톤, 특수 지시 등을 입력하세요. 언어 방향은 자동으로 추가됩니다.</p>
+      </div>
+    </div>
+
+    <!-- 2.5. Rewriter Prompt Settings -->
     <div class="section">
       <div class="section-title">
         <svg viewBox="0 0 16 16" fill="currentColor" width="16" height="16"><path d="M11.013 1.427a1.75 1.75 0 012.474 0l1.086 1.086a1.75 1.75 0 010 2.474l-8.61 8.61c-.21.21-.47.364-.756.445l-3.251.93a.75.75 0 01-.927-.928l.929-3.25c.081-.286.235-.547.445-.758l8.61-8.61zM11.189 3L3 11.19v.001l-.463 1.62 1.62-.464L12.998 3.5 11.189 3z"/></svg>

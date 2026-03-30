@@ -416,11 +416,19 @@
     return nanoSession;
   }
 
+  const DEFAULT_TRANSLATE_PROMPT = 'Translate naturally and accurately, preserving the original tone and meaning. Use appropriate formality for the target language. Keep technical terms, proper nouns, and code as-is. Output ONLY the translation.';
+
   async function nanoTranslate(text, srcLang, tgtLang) {
     const session = await getNanoSession();
     const srcName = LANG_NAMES[srcLang] || srcLang;
     const tgtName = LANG_NAMES[tgtLang] || tgtLang;
-    const prompt = `Translate the following ${srcName} text to ${tgtName}. Output ONLY the translation, nothing else.\n\n${text}`;
+
+    const settings = await new Promise((resolve) => {
+      chrome.storage.local.get('pt_translate_prompt', resolve);
+    });
+    const userPrompt = settings.pt_translate_prompt || DEFAULT_TRANSLATE_PROMPT;
+
+    const prompt = `${userPrompt}\n\n${srcName} → ${tgtName}:\n${text}`;
     return await session.prompt(prompt);
   }
 
