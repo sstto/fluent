@@ -137,7 +137,8 @@
         await getNanoSession();
       }
 
-      const elements = collectElements();
+      const elements = cachedPageElements || collectElements();
+      cachedPageElements = elements;
       const total = elements.length;
       totalPageElements = total;
 
@@ -180,6 +181,7 @@
 
       if (state === 'translating') {
         state = 'translated';
+        cachedPageElements = null;
         showIndicator(`번역 완료 (${srcLang.toUpperCase()} → KO, ${engine}) · 원문 보기`, 'pt-done');
       }
     } catch (err) {
@@ -215,7 +217,8 @@
 
   // --- Toggle ---
 
-  let totalPageElements = 0; // total translatable elements on page
+  let totalPageElements = 0;
+  let cachedPageElements = null; // reuse same element list on resume
 
   function isTranslationComplete() {
     if (totalPageElements === 0) return false;
