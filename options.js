@@ -20,8 +20,9 @@
   const $enableBubble = document.getElementById('enable-bubble');
   const $nanoTranslate = document.getElementById('nano-translate');
   const $nanoThreshold = document.getElementById('nano-threshold');
+  const $nanoThresholdVal = document.getElementById('nano-threshold-val');
   const $nanoThresholdRow = document.getElementById('nano-threshold-row');
-  const $nanoThresholdHint = document.getElementById('nano-threshold-hint');
+  const $maxCardsVal = document.getElementById('max-cards-val');
   const $btnSave = document.getElementById('btn-save');
   const $btnClear = document.getElementById('btn-clear');
   const $toast = document.getElementById('toast');
@@ -44,6 +45,8 @@
         $enableBubble.checked = result.pt_enable_bubble !== false;
         $nanoTranslate.checked = !!result.pt_nano_translate;
         $nanoThreshold.value = result.pt_nano_threshold ?? 200;
+        $nanoThresholdVal.textContent = $nanoThreshold.value + '자';
+        $maxCardsVal.textContent = $maxCards.value + '개';
         toggleNanoThreshold();
       }
     );
@@ -52,8 +55,7 @@
   // --- Save settings ---
 
   function saveSettings() {
-    const maxCards = Math.max(1, Math.min(50, parseInt($maxCards.value, 10) || DEFAULT_MAX_CARDS));
-    $maxCards.value = maxCards;
+    const maxCards = parseInt($maxCards.value, 10) || DEFAULT_MAX_CARDS;
 
     chrome.storage.local.set({
       pt_rewriter_context_ko: $contextKo.value.trim() || DEFAULT_CONTEXT_KO,
@@ -76,12 +78,18 @@
   // --- Nano threshold toggle ---
 
   function toggleNanoThreshold() {
-    const show = $nanoTranslate.checked ? '' : 'none';
-    $nanoThresholdRow.style.display = show;
-    $nanoThresholdHint.style.display = show;
+    $nanoThresholdRow.style.display = $nanoTranslate.checked ? '' : 'none';
   }
 
   $nanoTranslate.addEventListener('change', toggleNanoThreshold);
+
+  // Slider live value display
+  $nanoThreshold.addEventListener('input', () => {
+    $nanoThresholdVal.textContent = $nanoThreshold.value + '자';
+  });
+  $maxCards.addEventListener('input', () => {
+    $maxCardsVal.textContent = $maxCards.value + '개';
+  });
 
   // --- Toast ---
 

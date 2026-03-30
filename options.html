@@ -319,6 +319,69 @@
       gap: 16px;
     }
 
+    /* Slider */
+    .slider-row {
+      padding: 12px 0;
+      border-bottom: 1px solid #f0f0f0;
+    }
+
+    .slider-row:last-of-type {
+      border-bottom: none;
+    }
+
+    .slider-label {
+      display: block;
+      font-size: 13px;
+      font-weight: 600;
+      color: #444;
+      margin-bottom: 10px;
+    }
+
+    .slider-wrap {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .slider {
+      flex: 1;
+      -webkit-appearance: none;
+      appearance: none;
+      height: 6px;
+      border-radius: 3px;
+      background: #e0e0e0;
+      outline: none;
+    }
+
+    .slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #1a73e8, #4fc3f7);
+      cursor: pointer;
+      box-shadow: 0 1px 4px rgba(26, 115, 232, 0.3);
+      transition: transform 0.1s;
+    }
+
+    .slider::-webkit-slider-thumb:hover {
+      transform: scale(1.15);
+    }
+
+    .slider::-webkit-slider-thumb:active {
+      transform: scale(0.95);
+    }
+
+    .slider-value {
+      min-width: 48px;
+      text-align: right;
+      font-size: 14px;
+      font-weight: 700;
+      color: #1a73e8;
+      font-variant-numeric: tabular-nums;
+    }
+
     /* Toggle switch */
     .toggle-row {
       display: flex;
@@ -416,11 +479,14 @@
         <label class="toggle-label" for="nano-translate">Gemini Nano 번역 (Prompt API 사용, 실험적)</label>
         <label class="toggle-switch"><input type="checkbox" id="nano-translate"><span class="toggle-slider"></span></label>
       </div>
-      <div class="toggle-row" id="nano-threshold-row" style="display:none">
-        <label class="toggle-label" for="nano-threshold">Nano 적용 기준 (글자 수)</label>
-        <input type="number" id="nano-threshold" min="0" max="2000" value="200" style="width:80px">
+      <div class="slider-row" id="nano-threshold-row" style="display:none">
+        <label class="slider-label">Nano 적용 기준</label>
+        <div class="slider-wrap">
+          <input type="range" class="slider" id="nano-threshold" min="0" max="2000" step="50" value="200">
+          <span class="slider-value" id="nano-threshold-val">200자</span>
+        </div>
+        <p class="field-hint">이하 → Translator API (빠름) / 초과 → Nano (자연스러움) / 0 = 항상 Nano</p>
       </div>
-      <p class="copy-hint" id="nano-threshold-hint" style="display:none; padding: 0 0 4px;">이 글자 수 이하는 빠른 Translator API, 초과 시 Nano 사용 (0 = 항상 Nano)</p>
     </div>
 
     <!-- 1. Model Status / Setup Guide -->
@@ -514,15 +580,15 @@
         기록 설정
       </div>
 
-      <div class="history-row">
-        <div class="field" style="flex:1">
-          <label for="max-cards">최대 카드 수</label>
-          <input type="number" id="max-cards" min="1" max="50" value="10">
-          <p class="field-hint">1 ~ 50개 (기본값: 10)</p>
+      <div class="slider-row">
+        <label class="slider-label">최대 카드 수</label>
+        <div class="slider-wrap">
+          <input type="range" class="slider" id="max-cards" min="1" max="50" value="10">
+          <span class="slider-value" id="max-cards-val">10개</span>
         </div>
-        <div>
-          <button class="btn btn-danger" id="btn-clear">기록 전체 삭제</button>
-        </div>
+      </div>
+      <div style="margin-top: 14px;">
+        <button class="btn btn-danger" id="btn-clear">기록 전체 삭제</button>
       </div>
     </div>
 
