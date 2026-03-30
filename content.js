@@ -152,9 +152,12 @@
 
         const el = elements[i];
 
-        // Skip already translated elements (resume after cancel)
+        // Restore already translated elements (resume after cancel)
         const existingId = el.getAttribute('data-pt-id');
-        if (existingId && store.get(+existingId)?.translatedHtml) continue;
+        if (existingId && store.get(+existingId)?.translatedHtml) {
+          el.innerHTML = store.get(+existingId).translatedHtml;
+          continue;
+        }
 
         const textNodes = getTextNodes(el);
         if (textNodes.length === 0) continue;
