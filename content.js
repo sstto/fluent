@@ -213,30 +213,32 @@
 
   async function nanoUpgrade(elements, srcLang) {
     nanoUpgrading = true;
-    let upgraded = 0;
-    const total = elements.length;
+
+    // Count eligible elements for accurate progress
+    let eligible = 0, done = 0;
+    for (const el of elements) {
+      const id = +el.getAttribute('data-pt-id');
+      const entry = store.get(id);
+      if (!entry) continue;
+      const text = (entry.html.replace(/<[^>]*>/g, '')).trim();
+      if (text.length > nanoThreshold) eligible++;
+      if (entry.nanoUpgraded) done++;
+    }
 
     try {
-      for (let i = 0; i < total; i++) {
-        // Stop if user toggled back to original or started new translation
+      for (const el of elements) {
         if (state !== 'translated') break;
 
-        const el = elements[i];
         const id = +el.getAttribute('data-pt-id');
         const entry = store.get(id);
         if (!entry) continue;
 
-        // Skip short elements — Translator API is good enough
         const originalText = (entry.html.replace(/<[^>]*>/g, '')).trim();
         if (originalText.length <= nanoThreshold) continue;
-
-        // Skip already Nano-upgraded elements
         if (entry.nanoUpgraded) continue;
 
-        // Store API version as fallback before overwriting
         if (!entry.apiHtml) entry.apiHtml = entry.translatedHtml;
 
-        // Restore original first, then re-translate with Nano
         el.innerHTML = entry.html;
         const freshTextNodes = getTextNodes(el);
         if (freshTextNodes.length === 0) continue;
@@ -250,14 +252,19 @@
         if (state === 'translated') {
           entry.translatedHtml = el.innerHTML;
           entry.nanoUpgraded = true;
-          upgraded++;
+          done++;
+          const pct = Math.round((done / eligible) * 100);
+          showIndicator(`Nano 업그레이드 ${pct}% (${done}/${eligible}) · 원문 보기`, 'pt-done');
         }
       }
     } catch { /* silent */ }
 
     nanoUpgrading = false;
-    if (state === 'translated' && upgraded > 0) {
-      showIndicator(`번역 완료 (Nano ${upgraded}/${total} 업그레이드) · 원문 보기`, 'pt-done');
+    if (state === 'translated') {
+      if (done >= eligible) {
+        showIndicator('번역 완료 (Nano 업그레이드 완료) · 원문 보기', 'pt-done');
+      }
+      nanoUpgradeArgs = null;
     }
   }
 
@@ -795,12 +802,16 @@
 
     const srcLang = detectLang(text);
     const tgtLang = srcLang === 'ko' ? 'en' : 'ko';
-    const engine = useNanoTranslate ? 'Nano' : 'API';
+    const useNano = useNanoTranslate && 'LanguageModel' in self;
+    const engine = useNano ? 'Nano' : 'API';
 
     const { card, bodyEl } = addCard(`번역 ${srcLang}\u2192${tgtLang} (${engine})`, text, '번역 중\u2026');
 
     try {
-      const result = await doTranslate(text, srcLang, tgtLang);
+      // Drag selection: always use Nano when enabled (ignore threshold)
+      const result = useNano
+        ? await nanoTranslate(text, srcLang, tgtLang)
+        : await doTranslate(text, srcLang, tgtLang);
       bodyEl.textContent = result || '번역 결과가 비어있습니다';
       finalizeCard(card);
     } catch (err) {
@@ -984,11 +995,15 @@
 
     const srcLang = detectLang(ctx.text);
     const tgtLang = srcLang === 'ko' ? 'en' : 'ko';
-    const engine = useNanoTranslate ? 'Nano' : 'API';
+    const useNano = useNanoTranslate && 'LanguageModel' in self;
+    const engine = useNano ? 'Nano' : 'API';
 
     try {
       showIndicator(`번역 중 (${srcLang} \u2192 ${tgtLang}, ${engine})\u2026`, 'pt-progress');
-      const result = await doTranslate(ctx.text, srcLang, tgtLang);
+      // In-place: always use Nano when enabled (ignore threshold)
+      const result = useNano
+        ? await nanoTranslate(ctx.text, srcLang, tgtLang)
+        : await doTranslate(ctx.text, srcLang, tgtLang);
       if (!result) { flashIndicator('번역 결과가 비어있습니다', 'pt-error', 2000); return; }
       replaceEditableText(ctx, result);
       const card = renderCard(`번역 ${srcLang}\u2192${tgtLang} (${engine})`, ctx.text, result, false);
