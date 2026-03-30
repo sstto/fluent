@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Fluent",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "On-device AI: translate, summarize, and rewrite. No cloud, no data leak.",
   "minimum_chrome_version": "138",
   "permissions": ["activeTab", "scripting", "storage"],
