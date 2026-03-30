@@ -190,20 +190,31 @@
   }
 
   function showTranslated() {
+    let translated = 0;
     for (const [, entry] of store) {
-      entry.element.innerHTML = entry.translatedHtml;
+      if (entry.translatedHtml) {
+        entry.element.innerHTML = entry.translatedHtml;
+        translated++;
+      }
     }
     state = 'translated';
     const srcLang = getSourceLang().toUpperCase();
-    showIndicator(`번역 완료 (${srcLang} → KO) · 원문 보기`, 'pt-done');
+    const partial = translated < store.size ? ` (${translated}/${store.size})` : '';
+    showIndicator(`번역${partial} (${srcLang} → KO) · 원문 보기`, 'pt-done');
   }
 
   // --- Toggle ---
 
   async function toggle() {
-    if (state === 'translating') return;
+    if (state === 'translating') {
+      // Cancel ongoing translation, restore originals
+      state = 'original';
+      showOriginal();
+      flashIndicator('번역 중단', 'pt-info');
+      return;
+    }
     if (state === 'translated') return showOriginal();
-    if (store.size > 0) return showTranslated(); // cached — instant swap
+    if (store.size > 0) return showTranslated(); // cached — instant swap (partial OK)
     await translatePage();
   }
 
