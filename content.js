@@ -192,12 +192,6 @@
         state = 'translated';
         cachedPageElements = null;
         showIndicator(`번역 완료 (${srcLang.toUpperCase()} → KO) · 원문 보기`, 'pt-done');
-
-        // Progressive: silently upgrade with Nano in background
-        if (useNanoTranslate && 'LanguageModel' in self) {
-          nanoUpgradeArgs = { elements, srcLang };
-          nanoUpgrade(elements, srcLang);
-        }
       }
     } catch (err) {
       console.error('[Fluent]', err);
@@ -207,66 +201,6 @@
   }
 
   // --- Nano background upgrade ---
-
-  let nanoUpgrading = false;
-  let nanoUpgradeArgs = null; // { elements, srcLang }
-
-  async function nanoUpgrade(elements, srcLang) {
-    nanoUpgrading = true;
-
-    // Count eligible elements for accurate progress
-    let eligible = 0, done = 0;
-    for (const el of elements) {
-      const id = +el.getAttribute('data-pt-id');
-      const entry = store.get(id);
-      if (!entry) continue;
-      const text = (entry.html.replace(/<[^>]*>/g, '')).trim();
-      if (text.length > nanoThreshold) eligible++;
-      if (entry.nanoUpgraded) done++;
-    }
-
-    try {
-      for (const el of elements) {
-        if (state !== 'translated') break;
-
-        const id = +el.getAttribute('data-pt-id');
-        const entry = store.get(id);
-        if (!entry) continue;
-
-        const originalText = (entry.html.replace(/<[^>]*>/g, '')).trim();
-        if (originalText.length <= nanoThreshold) continue;
-        if (entry.nanoUpgraded) continue;
-
-        if (!entry.apiHtml) entry.apiHtml = entry.translatedHtml;
-
-        el.innerHTML = entry.html;
-        const freshTextNodes = getTextNodes(el);
-        if (freshTextNodes.length === 0) continue;
-
-        for (const textNode of freshTextNodes) {
-          if (state !== 'translated') break;
-          const text = textNode.textContent.trim();
-          if (text) textNode.textContent = await nanoTranslate(text, srcLang, 'ko');
-        }
-
-        if (state === 'translated') {
-          entry.translatedHtml = el.innerHTML;
-          entry.nanoUpgraded = true;
-          done++;
-          const pct = Math.round((done / eligible) * 100);
-          showIndicator(`Nano 업그레이드 ${pct}% (${done}/${eligible}) · 원문 보기`, 'pt-done');
-        }
-      }
-    } catch { /* silent */ }
-
-    nanoUpgrading = false;
-    if (state === 'translated') {
-      if (done >= eligible) {
-        showIndicator('번역 완료 (Nano 업그레이드 완료) · 원문 보기', 'pt-done');
-      }
-      nanoUpgradeArgs = null;
-    }
-  }
 
   // --- Swap between original / translated ---
 
@@ -291,10 +225,6 @@
     const partial = translated < store.size ? ` (${translated}/${store.size})` : '';
     showIndicator(`번역${partial} (${srcLang} → KO) · 원문 보기`, 'pt-done');
 
-    // Resume Nano background upgrade if incomplete
-    if (nanoUpgradeArgs && !nanoUpgrading && useNanoTranslate && 'LanguageModel' in self) {
-      nanoUpgrade(nanoUpgradeArgs.elements, nanoUpgradeArgs.srcLang);
-    }
   }
 
   // --- Toggle ---
