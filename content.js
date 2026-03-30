@@ -268,7 +268,10 @@
     }
     if (changes.pt_nano_translate) {
       useNanoTranslate = !!changes.pt_nano_translate.newValue;
-      nanoSession = null; // reset session
+      nanoSession = null;
+    }
+    if (changes.pt_nano_threshold) {
+      nanoThreshold = changes.pt_nano_threshold.newValue || 200;
     }
   });
 
@@ -304,11 +307,16 @@
     return await session.prompt(prompt);
   }
 
-  // Generic translate function: uses Nano or Translator API based on setting
+  let nanoThreshold = 200;
+
+  chrome.storage.local.get('pt_nano_threshold', (r) => {
+    if (r.pt_nano_threshold) nanoThreshold = r.pt_nano_threshold;
+  });
+
+  // Generic translate: Nano for long text, Translator API for short
   async function doTranslate(text, srcLang, tgtLang) {
-    if (useNanoTranslate && 'LanguageModel' in self) {
-      return await nanoTranslate(text, srcLang, tgtLang);
-    }
+    const useNano = useNanoTranslate && 'LanguageModel' in self && text.length > nanoThreshold;
+    if (useNano) return await nanoTranslate(text, srcLang, tgtLang);
     if (!('Translator' in self)) throw new Error('Translator API 미지원');
     const t = await Translator.create({ sourceLanguage: srcLang, targetLanguage: tgtLang });
     return await t.translate(text);

@@ -19,6 +19,9 @@
   const $enableRewrite = document.getElementById('enable-rewrite');
   const $enableBubble = document.getElementById('enable-bubble');
   const $nanoTranslate = document.getElementById('nano-translate');
+  const $nanoThreshold = document.getElementById('nano-threshold');
+  const $nanoThresholdRow = document.getElementById('nano-threshold-row');
+  const $nanoThresholdHint = document.getElementById('nano-threshold-hint');
   const $btnSave = document.getElementById('btn-save');
   const $btnClear = document.getElementById('btn-clear');
   const $toast = document.getElementById('toast');
@@ -27,7 +30,7 @@
 
   function loadSettings() {
     chrome.storage.local.get(
-      ['pt_rewriter_context_ko', 'pt_rewriter_context_en', 'pt_rewriter_tone', 'pt_summarize_type', 'pt_summarize_length', 'pt_max_cards', 'pt_disable_translate', 'pt_disable_summarize', 'pt_disable_rewrite', 'pt_enable_bubble', 'pt_nano_translate'],
+      ['pt_rewriter_context_ko', 'pt_rewriter_context_en', 'pt_rewriter_tone', 'pt_summarize_type', 'pt_summarize_length', 'pt_max_cards', 'pt_disable_translate', 'pt_disable_summarize', 'pt_disable_rewrite', 'pt_enable_bubble', 'pt_nano_translate', 'pt_nano_threshold'],
       (result) => {
         $contextKo.value = result.pt_rewriter_context_ko ?? DEFAULT_CONTEXT_KO;
         $contextEn.value = result.pt_rewriter_context_en ?? DEFAULT_CONTEXT_EN;
@@ -40,6 +43,8 @@
         $enableRewrite.checked = !result.pt_disable_rewrite;
         $enableBubble.checked = result.pt_enable_bubble !== false;
         $nanoTranslate.checked = !!result.pt_nano_translate;
+        $nanoThreshold.value = result.pt_nano_threshold ?? 200;
+        toggleNanoThreshold();
       }
     );
   }
@@ -62,10 +67,21 @@
       pt_disable_rewrite: !$enableRewrite.checked,
       pt_enable_bubble: $enableBubble.checked,
       pt_nano_translate: $nanoTranslate.checked,
+      pt_nano_threshold: Math.max(0, Math.min(2000, parseInt($nanoThreshold.value, 10) || 200)),
     }, () => {
       showToast();
     });
   }
+
+  // --- Nano threshold toggle ---
+
+  function toggleNanoThreshold() {
+    const show = $nanoTranslate.checked ? '' : 'none';
+    $nanoThresholdRow.style.display = show;
+    $nanoThresholdHint.style.display = show;
+  }
+
+  $nanoTranslate.addEventListener('change', toggleNanoThreshold);
 
   // --- Toast ---
 
