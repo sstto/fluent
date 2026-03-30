@@ -139,6 +139,7 @@
 
       const elements = collectElements();
       const total = elements.length;
+      totalPageElements = total;
 
       if (total === 0) {
         flashIndicator('번역할 텍스트가 없습니다', 'pt-info');
@@ -211,11 +212,15 @@
 
   // --- Toggle ---
 
-  function hasUntranslated() {
+  let totalPageElements = 0; // total translatable elements on page
+
+  function isTranslationComplete() {
+    if (totalPageElements === 0) return false;
+    let translated = 0;
     for (const [, entry] of store) {
-      if (!entry.translatedHtml) return true;
+      if (entry.translatedHtml) translated++;
     }
-    return false;
+    return translated >= totalPageElements;
   }
 
   async function toggle() {
@@ -226,8 +231,8 @@
       return;
     }
     if (state === 'translated') return showOriginal();
-    // Resume if partial translation exists, otherwise show cached
-    if (store.size > 0 && !hasUntranslated()) return showTranslated();
+    // Only show cached if ALL page elements are translated
+    if (store.size > 0 && isTranslationComplete()) return showTranslated();
     await translatePage();
   }
 
