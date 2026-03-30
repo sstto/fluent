@@ -20,9 +20,6 @@
   const $enableRewrite = document.getElementById('enable-rewrite');
   const $enableBubble = document.getElementById('enable-bubble');
   const $nanoTranslate = document.getElementById('nano-translate');
-  const $nanoThreshold = document.getElementById('nano-threshold');
-  const $nanoThresholdVal = document.getElementById('nano-threshold-val');
-  const $nanoThresholdRow = document.getElementById('nano-threshold-row');
   const $maxCardsVal = document.getElementById('max-cards-val');
   const $btnSave = document.getElementById('btn-save');
   const $btnClear = document.getElementById('btn-clear');
@@ -46,10 +43,7 @@
         $enableRewrite.checked = !result.pt_disable_rewrite;
         $enableBubble.checked = result.pt_enable_bubble !== false;
         $nanoTranslate.checked = !!result.pt_nano_translate;
-        $nanoThreshold.value = result.pt_nano_threshold ?? 200;
-        $nanoThresholdVal.textContent = $nanoThreshold.value + '자';
         $maxCardsVal.textContent = $maxCards.value + '개';
-        toggleNanoThreshold();
       }
     );
   }
@@ -72,7 +66,6 @@
       pt_disable_rewrite: !$enableRewrite.checked,
       pt_enable_bubble: $enableBubble.checked,
       pt_nano_translate: $nanoTranslate.checked,
-      pt_nano_threshold: Math.max(0, Math.min(2000, parseInt($nanoThreshold.value, 10) || 200)),
     }, () => {
       showToast();
     });
@@ -80,16 +73,6 @@
 
   // --- Nano threshold toggle ---
 
-  function toggleNanoThreshold() {
-    $nanoThresholdRow.style.display = $nanoTranslate.checked ? '' : 'none';
-  }
-
-  $nanoTranslate.addEventListener('change', toggleNanoThreshold);
-
-  // Slider live value display
-  $nanoThreshold.addEventListener('input', () => {
-    $nanoThresholdVal.textContent = $nanoThreshold.value + '자';
-  });
   $maxCards.addEventListener('input', () => {
     $maxCardsVal.textContent = $maxCards.value + '개';
   });
