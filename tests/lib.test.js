@@ -10,6 +10,8 @@ const {
   collectElements,
   resolveFeatures,
   visibleButtons,
+  hasUntranslated,
+  getToggleAction,
   getTranslateDirection,
 } = require('../lib.js');
 
@@ -544,5 +546,72 @@ describe('card structure', () => {
     expect(srcCopy).toBe('full original text here');
     expect(bodyCopy).toBe('translated result');
     expect(srcCopy).not.toBe(bodyCopy);
+  });
+});
+
+// --- hasUntranslated ---
+
+describe('hasUntranslated', () => {
+  it('returns false for empty store', () => {
+    expect(hasUntranslated(new Map())).toBe(false);
+  });
+
+  it('returns false when all entries have translatedHtml', () => {
+    const store = new Map([
+      [1, { html: '<p>a</p>', translatedHtml: '<p>A</p>' }],
+      [2, { html: '<p>b</p>', translatedHtml: '<p>B</p>' }],
+    ]);
+    expect(hasUntranslated(store)).toBe(false);
+  });
+
+  it('returns true when some entries lack translatedHtml', () => {
+    const store = new Map([
+      [1, { html: '<p>a</p>', translatedHtml: '<p>A</p>' }],
+      [2, { html: '<p>b</p>' }],
+    ]);
+    expect(hasUntranslated(store)).toBe(true);
+  });
+
+  it('returns true when all entries lack translatedHtml', () => {
+    const store = new Map([
+      [1, { html: '<p>a</p>' }],
+    ]);
+    expect(hasUntranslated(store)).toBe(true);
+  });
+});
+
+// --- getToggleAction ---
+
+describe('getToggleAction', () => {
+  it('returns cancel when translating', () => {
+    expect(getToggleAction('translating', new Map())).toBe('cancel');
+  });
+
+  it('returns show-original when translated', () => {
+    expect(getToggleAction('translated', new Map())).toBe('show-original');
+  });
+
+  it('returns show-translated when all cached', () => {
+    const store = new Map([
+      [1, { translatedHtml: '<p>done</p>' }],
+    ]);
+    expect(getToggleAction('original', store)).toBe('show-translated');
+  });
+
+  it('returns translate (resume) when partial', () => {
+    const store = new Map([
+      [1, { translatedHtml: '<p>done</p>' }],
+      [2, { html: '<p>pending</p>' }],
+    ]);
+    expect(getToggleAction('original', store)).toBe('translate');
+  });
+
+  it('returns translate when store is empty', () => {
+    expect(getToggleAction('original', new Map())).toBe('translate');
+  });
+
+  it('cancel takes priority regardless of store state', () => {
+    const fullStore = new Map([[1, { translatedHtml: 'x' }]]);
+    expect(getToggleAction('translating', fullStore)).toBe('cancel');
   });
 });

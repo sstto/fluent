@@ -150,12 +150,19 @@
         if (state !== 'translating') break;
 
         const el = elements[i];
+
+        // Skip already translated elements (resume after cancel)
+        const existingId = el.getAttribute('data-pt-id');
+        if (existingId && store.get(+existingId)?.translatedHtml) continue;
+
         const textNodes = getTextNodes(el);
         if (textNodes.length === 0) continue;
 
-        const id = ++idSeq;
-        store.set(id, { element: el, html: el.innerHTML });
-        el.setAttribute('data-pt-id', id);
+        const id = existingId ? +existingId : ++idSeq;
+        if (!existingId) {
+          store.set(id, { element: el, html: el.innerHTML });
+          el.setAttribute('data-pt-id', id);
+        }
 
         showIndicator(`번역 중 (${engine})... (${i + 1}/${total})`, 'pt-progress');
 
@@ -164,7 +171,6 @@
           if (text) textNode.textContent = await doTranslate(text, srcLang, 'ko');
         }
 
-        // Cache translated result for instant flip-flop
         store.get(id).translatedHtml = el.innerHTML;
       }
 
@@ -205,16 +211,23 @@
 
   // --- Toggle ---
 
+  function hasUntranslated() {
+    for (const [, entry] of store) {
+      if (!entry.translatedHtml) return true;
+    }
+    return false;
+  }
+
   async function toggle() {
     if (state === 'translating') {
-      // Cancel ongoing translation, restore originals
       state = 'original';
       showOriginal();
       flashIndicator('번역 중단', 'pt-info');
       return;
     }
     if (state === 'translated') return showOriginal();
-    if (store.size > 0) return showTranslated(); // cached — instant swap (partial OK)
+    // Resume if partial translation exists, otherwise show cached
+    if (store.size > 0 && !hasUntranslated()) return showTranslated();
     await translatePage();
   }
 
