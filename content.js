@@ -224,15 +224,17 @@
         const entry = store.get(id);
         if (!entry) continue;
 
+        // Skip short elements — Translator API is good enough
+        const originalText = (entry.html.replace(/<[^>]*>/g, '')).trim();
+        if (originalText.length <= nanoThreshold) continue;
+
         // Store API version as fallback before overwriting
         if (!entry.apiHtml) entry.apiHtml = entry.translatedHtml;
-
-        const textNodes = getTextNodes(el);
-        if (textNodes.length === 0) continue;
 
         // Restore original first, then re-translate with Nano
         el.innerHTML = entry.html;
         const freshTextNodes = getTextNodes(el);
+        if (freshTextNodes.length === 0) continue;
 
         for (const textNode of freshTextNodes) {
           if (state !== 'translated') break;
