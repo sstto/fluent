@@ -72,14 +72,36 @@
   // --- Collect translatable elements ---
 
   function collectElements() {
+    // Phase 1: collect semantic text elements
     const els = Array.from(document.body.querySelectorAll(TRANSLATABLE)).filter(el => {
-      if (!el.innerText?.trim()) return false;
+      if (!(el.innerText ?? el.textContent)?.trim()) return false;
       if (el.closest(SKIP_CLOSEST)) return false;
-      if (el.closest('#pt-indicator')) return false;
+      if (el.closest('#pt-indicator, #pt-cards, #pt-bubble')) return false;
       return true;
     });
-    // Deduplicate: if a parent and its descendant are both selected, keep only the descendant
-    return els.filter(el => !els.some(other => other !== el && el.contains(other)));
+
+    // Phase 2: find text-bearing divs/sections not already covered
+    const covered = new Set(els);
+    const extras = Array.from(document.body.querySelectorAll('div, section, article, aside')).filter(el => {
+      if (!(el.innerText ?? el.textContent)?.trim()) return false;
+      if (el.closest(SKIP_CLOSEST)) return false;
+      if (el.closest('#pt-indicator, #pt-cards, #pt-bubble')) return false;
+      // Only leaf divs: has direct text nodes but no child blocks that are already collected
+      const hasDirectText = Array.from(el.childNodes).some(
+        n => n.nodeType === Node.TEXT_NODE && n.textContent.trim()
+      );
+      if (!hasDirectText) return false;
+      // Skip if any child is already in our list
+      for (const c of covered) {
+        if (el.contains(c)) return false;
+      }
+      return true;
+    });
+
+    const all = [...els, ...extras];
+
+    // Deduplicate: remove parent if it contains another collected element
+    return all.filter(el => !all.some(other => other !== el && el.contains(other)));
   }
 
   // --- Translate page ---
@@ -121,8 +143,10 @@
         },
       });
 
-      const elements = collectElements();
+      const elements = cachedPageElements || collectElements();
+      cachedPageElements = elements;
       const total = elements.length;
+      totalPageElements = total;
 
       if (total === 0) {
         flashIndicator('번역할 텍스트가 없습니다', 'pt-info');
@@ -134,34 +158,49 @@
         if (state !== 'translating') break;
 
         const el = elements[i];
+
+        // Restore already translated elements (resume after cancel)
+        const existingId = el.getAttribute('data-pt-id');
+        if (existingId && store.get(+existingId)?.translatedHtml) {
+          el.innerHTML = store.get(+existingId).translatedHtml;
+          continue;
+        }
+
         const textNodes = getTextNodes(el);
         if (textNodes.length === 0) continue;
 
-        const id = ++idSeq;
-        store.set(id, { element: el, html: el.innerHTML });
-        el.setAttribute('data-pt-id', id);
+        const id = existingId ? +existingId : ++idSeq;
+        if (!existingId) {
+          store.set(id, { element: el, html: el.innerHTML });
+          el.setAttribute('data-pt-id', id);
+        }
 
         showIndicator(`번역 중... (${i + 1}/${total})`, 'pt-progress');
 
+        let allNodesDone = true;
         for (const textNode of textNodes) {
+          if (state !== 'translating') { allNodesDone = false; break; }
           const text = textNode.textContent.trim();
           if (text) textNode.textContent = await translator.translate(text);
         }
 
-        // Cache translated result for instant flip-flop
-        store.get(id).translatedHtml = el.innerHTML;
+        // Only cache if all text nodes were translated (not interrupted mid-element)
+        if (allNodesDone) store.get(id).translatedHtml = el.innerHTML;
       }
 
       if (state === 'translating') {
         state = 'translated';
+        cachedPageElements = null;
         showIndicator(`번역 완료 (${srcLang.toUpperCase()} → KO) · 원문 보기`, 'pt-done');
       }
     } catch (err) {
-      console.error('[PrivacyTranslator]', err);
+      console.error('[Fluent]', err);
       flashIndicator(`오류: ${err.message}`, 'pt-error', 4000);
       restorePage();
     }
   }
+
+  // --- Nano background upgrade ---
 
   // --- Swap between original / translated ---
 
@@ -174,20 +213,44 @@
   }
 
   function showTranslated() {
+    let translated = 0;
     for (const [, entry] of store) {
-      entry.element.innerHTML = entry.translatedHtml;
+      if (entry.translatedHtml) {
+        entry.element.innerHTML = entry.translatedHtml;
+        translated++;
+      }
     }
     state = 'translated';
     const srcLang = getSourceLang().toUpperCase();
-    showIndicator(`번역 완료 (${srcLang} → KO) · 원문 보기`, 'pt-done');
+    const partial = translated < store.size ? ` (${translated}/${store.size})` : '';
+    showIndicator(`번역${partial} (${srcLang} → KO) · 원문 보기`, 'pt-done');
+
   }
 
   // --- Toggle ---
 
+  let totalPageElements = 0;
+  let cachedPageElements = null; // reuse same element list on resume
+
+  function isTranslationComplete() {
+    if (totalPageElements === 0) return false;
+    let translated = 0;
+    for (const [, entry] of store) {
+      if (entry.translatedHtml) translated++;
+    }
+    return translated >= totalPageElements;
+  }
+
   async function toggle() {
-    if (state === 'translating') return;
+    if (state === 'translating') {
+      state = 'original';
+      showOriginal();
+      flashIndicator('번역 중단', 'pt-info');
+      return;
+    }
     if (state === 'translated') return showOriginal();
-    if (store.size > 0) return showTranslated(); // cached — instant swap
+    // Only show cached if ALL page elements are translated
+    if (store.size > 0 && isTranslationComplete()) return showTranslated();
     await translatePage();
   }
 
@@ -250,10 +313,56 @@
         if (bubble) bubble.style.display = 'none';
       }
     }
+    if (changes.pt_nano_translate) {
+      useNanoTranslate = !!changes.pt_nano_translate.newValue;
+      nanoSession = null;
+    }
   });
 
   function detectLang(text) {
     return /[\uac00-\ud7af]/.test(text) ? 'ko' : 'en';
+  }
+
+  // --- Gemini Nano translation via Prompt API ---
+
+  let nanoSession = null;
+  let useNanoTranslate = false;
+
+  chrome.storage.local.get('pt_nano_translate', (r) => {
+    useNanoTranslate = !!r.pt_nano_translate;
+  });
+
+  const LANG_NAMES = { ko: 'Korean', en: 'English', ja: 'Japanese', es: 'Spanish', fr: 'French', zh: 'Chinese', de: 'German' };
+
+  async function getNanoSession() {
+    if (nanoSession) return nanoSession;
+    nanoSession = await LanguageModel.create({
+      expectedInputs: [{ type: 'text' }],
+      expectedOutputs: [{ type: 'text' }],
+    });
+    return nanoSession;
+  }
+
+  const DEFAULT_TRANSLATE_PROMPT = 'Translate naturally and accurately, preserving the original tone and meaning. Use appropriate formality for the target language. Keep technical terms, proper nouns, and code as-is. Output ONLY the translation.';
+
+  async function nanoTranslate(text, srcLang, tgtLang) {
+    const session = await getNanoSession();
+    const srcName = LANG_NAMES[srcLang] || srcLang;
+    const tgtName = LANG_NAMES[tgtLang] || tgtLang;
+
+    const settings = await new Promise((resolve) => {
+      chrome.storage.local.get('pt_translate_prompt', resolve);
+    });
+    const userPrompt = settings.pt_translate_prompt || DEFAULT_TRANSLATE_PROMPT;
+
+    const prompt = `${userPrompt}\n\n${srcName} → ${tgtName}:\n${text}`;
+    return await session.prompt(prompt);
+  }
+
+  async function doTranslate(text, srcLang, tgtLang) {
+    if (!('Translator' in self)) throw new Error('Translator API 미지원');
+    const t = await Translator.create({ sourceLanguage: srcLang, targetLanguage: tgtLang });
+    return await t.translate(text);
   }
 
   const REWRITER_SUPPORTED_LANGS = new Set(['en', 'es', 'ja']);
@@ -617,26 +726,18 @@
   async function translateSelectionToCard(text) {
     removeSelBtnGroup();
 
-    if (!('Translator' in self)) {
-      flashIndicator('Translator API 미지원 (Chrome 138+)', 'pt-error', 3000);
-      return;
-    }
+    const srcLang = detectLang(text);
+    const tgtLang = srcLang === 'ko' ? 'en' : 'ko';
+    const useNano = useNanoTranslate && 'LanguageModel' in self;
+    const engine = useNano ? 'Nano' : 'API';
 
-    const isKorean = /[\uac00-\ud7af]/.test(text);
-    const pageLang = getSourceLang();
-    const srcLang = isKorean ? 'ko' : pageLang;
-    const tgtLang = isKorean ? (pageLang === 'ko' ? 'en' : pageLang) : 'ko';
-
-    const { card, bodyEl } = addCard(`번역 ${srcLang}\u2192${tgtLang}`, text, '번역 중\u2026');
+    const { card, bodyEl } = addCard(`번역 ${srcLang}\u2192${tgtLang} (${engine})`, text, '번역 중\u2026');
 
     try {
-      const key = `${srcLang}-${tgtLang}`;
-      if (!translateSelectionToCard._cache) translateSelectionToCard._cache = {};
-      if (!translateSelectionToCard._cache[key]) {
-        translateSelectionToCard._cache[key] = await Translator.create({ sourceLanguage: srcLang, targetLanguage: tgtLang });
-      }
-
-      const result = await translateSelectionToCard._cache[key].translate(text);
+      // Drag selection: always use Nano when enabled (ignore threshold)
+      const result = useNano
+        ? await nanoTranslate(text, srcLang, tgtLang)
+        : await doTranslate(text, srcLang, tgtLang);
       bodyEl.textContent = result || '번역 결과가 비어있습니다';
       finalizeCard(card);
     } catch (err) {
@@ -817,19 +918,21 @@
     const ctx = getEditableText();
     if (!ctx) { flashIndicator('입력 필드를 선택하세요', 'pt-info'); return; }
     if (!ctx.text) { flashIndicator('번역할 텍스트가 없습니다', 'pt-info'); return; }
-    if (!('Translator' in self)) { flashIndicator('Translator API 미지원 (Chrome 138+)', 'pt-error', 3000); return; }
 
     const srcLang = detectLang(ctx.text);
     const tgtLang = srcLang === 'ko' ? 'en' : 'ko';
+    const useNano = useNanoTranslate && 'LanguageModel' in self;
+    const engine = useNano ? 'Nano' : 'API';
 
     try {
-      showIndicator(`번역 인스턴스 생성 중 (${srcLang} \u2192 ${tgtLang})\u2026`, 'pt-progress');
-      const t = await Translator.create({ sourceLanguage: srcLang, targetLanguage: tgtLang });
-      showIndicator(`번역 중 (${srcLang} \u2192 ${tgtLang})\u2026`, 'pt-progress');
-      const result = await t.translate(ctx.text);
+      showIndicator(`번역 중 (${srcLang} \u2192 ${tgtLang}, ${engine})\u2026`, 'pt-progress');
+      // In-place: always use Nano when enabled (ignore threshold)
+      const result = useNano
+        ? await nanoTranslate(ctx.text, srcLang, tgtLang)
+        : await doTranslate(ctx.text, srcLang, tgtLang);
       if (!result) { flashIndicator('번역 결과가 비어있습니다', 'pt-error', 2000); return; }
       replaceEditableText(ctx, result);
-      const card = renderCard(`번역 ${srcLang}\u2192${tgtLang}`, ctx.text, result, false);
+      const card = renderCard(`번역 ${srcLang}\u2192${tgtLang} (${engine})`, ctx.text, result, false);
       attachBodyCopy(card); saveCards();
       flashIndicator('번역 완료', 'pt-done', 2000);
     } catch (err) {

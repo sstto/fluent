@@ -92,6 +92,24 @@ function visibleButtons(features) {
   return buttons;
 }
 
+// Check if all page elements have been translated
+function isTranslationComplete(store, totalPageElements) {
+  if (totalPageElements === 0) return false;
+  let translated = 0;
+  for (const [, entry] of store) {
+    if (entry.translatedHtml) translated++;
+  }
+  return translated >= totalPageElements;
+}
+
+// Determine toggle action based on current state and store
+function getToggleAction(state, store, totalPageElements) {
+  if (state === 'translating') return 'cancel';
+  if (state === 'translated') return 'show-original';
+  if (store.size > 0 && isTranslationComplete(store, totalPageElements)) return 'show-translated';
+  return 'translate'; // fresh or resume
+}
+
 if (typeof module !== 'undefined' && module.exports) {
   module.exports = {
     SKIP_CLOSEST,
@@ -107,5 +125,7 @@ if (typeof module !== 'undefined' && module.exports) {
     getTranslateDirection,
     resolveFeatures,
     visibleButtons,
+    isTranslationComplete,
+    getToggleAction,
   };
 }
