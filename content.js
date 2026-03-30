@@ -195,6 +195,7 @@
 
         // Progressive: silently upgrade with Nano in background
         if (useNanoTranslate && 'LanguageModel' in self) {
+          nanoUpgradeArgs = { elements, srcLang };
           nanoUpgrade(elements, srcLang);
         }
       }
@@ -208,6 +209,7 @@
   // --- Nano background upgrade ---
 
   let nanoUpgrading = false;
+  let nanoUpgradeArgs = null; // { elements, srcLang }
 
   async function nanoUpgrade(elements, srcLang) {
     nanoUpgrading = true;
@@ -228,6 +230,9 @@
         const originalText = (entry.html.replace(/<[^>]*>/g, '')).trim();
         if (originalText.length <= nanoThreshold) continue;
 
+        // Skip already Nano-upgraded elements
+        if (entry.nanoUpgraded) continue;
+
         // Store API version as fallback before overwriting
         if (!entry.apiHtml) entry.apiHtml = entry.translatedHtml;
 
@@ -244,6 +249,7 @@
 
         if (state === 'translated') {
           entry.translatedHtml = el.innerHTML;
+          entry.nanoUpgraded = true;
           upgraded++;
         }
       }
@@ -277,6 +283,11 @@
     const srcLang = getSourceLang().toUpperCase();
     const partial = translated < store.size ? ` (${translated}/${store.size})` : '';
     showIndicator(`번역${partial} (${srcLang} → KO) · 원문 보기`, 'pt-done');
+
+    // Resume Nano background upgrade if incomplete
+    if (nanoUpgradeArgs && !nanoUpgrading && useNanoTranslate && 'LanguageModel' in self) {
+      nanoUpgrade(nanoUpgradeArgs.elements, nanoUpgradeArgs.srcLang);
+    }
   }
 
   // --- Toggle ---
