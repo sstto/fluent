@@ -1,0 +1,118 @@
+(() => {
+  'use strict';
+
+  const DEFAULT_CONTEXT_KO = '문법 교정에 집중하세요. 맞춤법, 띄어쓰기, 문법 오류를 수정하되 원래 의미를 유지하세요. 반드시 한국어로 출력하세요. 절대 다른 언어로 번역하지 마세요.';
+  const DEFAULT_CONTEXT_EN = 'Focus on grammar correction. Fix spelling, punctuation, and grammatical errors while maintaining the original meaning.';
+  const DEFAULT_TONE = 'more-formal';
+  const DEFAULT_SUMMARIZE_TYPE = 'tldr';
+  const DEFAULT_SUMMARIZE_LENGTH = 'short';
+  const DEFAULT_MAX_CARDS = 10;
+
+  const $contextKo = document.getElementById('context-ko');
+  const $contextEn = document.getElementById('context-en');
+  const $tone = document.getElementById('tone');
+  const $summarizeType = document.getElementById('summarize-type');
+  const $summarizeLength = document.getElementById('summarize-length');
+  const $maxCards = document.getElementById('max-cards');
+  const $enableTranslate = document.getElementById('enable-translate');
+  const $enableSummarize = document.getElementById('enable-summarize');
+  const $enableRewrite = document.getElementById('enable-rewrite');
+  const $enableBubble = document.getElementById('enable-bubble');
+  const $btnSave = document.getElementById('btn-save');
+  const $btnClear = document.getElementById('btn-clear');
+  const $toast = document.getElementById('toast');
+
+  // --- Load saved settings ---
+
+  function loadSettings() {
+    chrome.storage.local.get(
+      ['pt_rewriter_context_ko', 'pt_rewriter_context_en', 'pt_rewriter_tone', 'pt_summarize_type', 'pt_summarize_length', 'pt_max_cards', 'pt_disable_translate', 'pt_disable_summarize', 'pt_disable_rewrite', 'pt_enable_bubble'],
+      (result) => {
+        $contextKo.value = result.pt_rewriter_context_ko ?? DEFAULT_CONTEXT_KO;
+        $contextEn.value = result.pt_rewriter_context_en ?? DEFAULT_CONTEXT_EN;
+        $tone.value = result.pt_rewriter_tone ?? DEFAULT_TONE;
+        $summarizeType.value = result.pt_summarize_type ?? DEFAULT_SUMMARIZE_TYPE;
+        $summarizeLength.value = result.pt_summarize_length ?? DEFAULT_SUMMARIZE_LENGTH;
+        $maxCards.value = result.pt_max_cards ?? DEFAULT_MAX_CARDS;
+        $enableTranslate.checked = !result.pt_disable_translate;
+        $enableSummarize.checked = !result.pt_disable_summarize;
+        $enableRewrite.checked = !result.pt_disable_rewrite;
+        $enableBubble.checked = result.pt_enable_bubble !== false;
+      }
+    );
+  }
+
+  // --- Save settings ---
+
+  function saveSettings() {
+    const maxCards = Math.max(1, Math.min(50, parseInt($maxCards.value, 10) || DEFAULT_MAX_CARDS));
+    $maxCards.value = maxCards;
+
+    chrome.storage.local.set({
+      pt_rewriter_context_ko: $contextKo.value.trim() || DEFAULT_CONTEXT_KO,
+      pt_rewriter_context_en: $contextEn.value.trim() || DEFAULT_CONTEXT_EN,
+      pt_rewriter_tone: $tone.value,
+      pt_summarize_type: $summarizeType.value,
+      pt_summarize_length: $summarizeLength.value,
+      pt_max_cards: maxCards,
+      pt_disable_translate: !$enableTranslate.checked,
+      pt_disable_summarize: !$enableSummarize.checked,
+      pt_disable_rewrite: !$enableRewrite.checked,
+      pt_enable_bubble: $enableBubble.checked,
+    }, () => {
+      showToast();
+    });
+  }
+
+  // --- Toast ---
+
+  function showToast() {
+    $toast.classList.add('show');
+    setTimeout(() => $toast.classList.remove('show'), 1800);
+  }
+
+  // --- Clear history ---
+
+  function clearHistory() {
+    if (!confirm('기록을 모두 삭제하시겠습니까?')) return;
+    chrome.storage.local.remove('pt_cards', () => {
+      showToastMessage('기록이 삭제되었습니다');
+    });
+  }
+
+  function showToastMessage(msg) {
+    $toast.textContent = msg;
+    $toast.classList.add('show');
+    setTimeout(() => {
+      $toast.classList.remove('show');
+      $toast.textContent = '저장됨';
+    }, 1800);
+  }
+
+  // --- Event listeners ---
+
+  $btnSave.addEventListener('click', saveSettings);
+  $btnClear.addEventListener('click', clearHistory);
+
+  // Copy chrome:// URLs on click
+  document.querySelectorAll('.flag-url').forEach((el) => {
+    el.addEventListener('click', () => {
+      const text = el.textContent;
+      navigator.clipboard.writeText(text).then(() => {
+        const original = el.textContent;
+        el.textContent = '복사됨!';
+        el.style.background = '#d4edda';
+        el.style.color = '#155724';
+        setTimeout(() => {
+          el.textContent = original;
+          el.style.background = '';
+          el.style.color = '';
+        }, 1200);
+      });
+    });
+  });
+
+  // --- Init ---
+
+  loadSettings();
+})();

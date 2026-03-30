@@ -1,0 +1,563 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Fluent 설정</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+      background: #f5f7fa;
+      color: #1a1a1a;
+      line-height: 1.6;
+      padding: 40px 20px 80px;
+    }
+
+    .container {
+      max-width: 600px;
+      margin: 0 auto;
+    }
+
+    /* Header */
+    .header {
+      text-align: center;
+      margin-bottom: 36px;
+    }
+
+    .header h1 {
+      font-size: 28px;
+      font-weight: 700;
+      background: linear-gradient(135deg, #1a73e8, #4fc3f7);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      margin-bottom: 4px;
+    }
+
+    .header p {
+      font-size: 13px;
+      color: #888;
+    }
+
+    /* Section */
+    .section {
+      background: #fff;
+      border-radius: 12px;
+      padding: 24px;
+      margin-bottom: 16px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+    }
+
+    .section-title {
+      font-size: 15px;
+      font-weight: 700;
+      color: #1a73e8;
+      margin-bottom: 16px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .section-title svg {
+      flex-shrink: 0;
+    }
+
+    /* Notice box */
+    .notice {
+      background: #e8f0fe;
+      border-radius: 8px;
+      padding: 14px 16px;
+      font-size: 13px;
+      color: #1a56c4;
+      line-height: 1.6;
+      margin-bottom: 14px;
+    }
+
+    /* Flag item */
+    .flag-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 0;
+      border-bottom: 1px solid #f0f0f0;
+    }
+
+    .flag-item:last-child {
+      border-bottom: none;
+    }
+
+    .flag-label {
+      font-size: 13px;
+      color: #333;
+      font-weight: 500;
+    }
+
+    .flag-url {
+      font-size: 12px;
+      font-family: 'SF Mono', 'Fira Code', 'Consolas', monospace;
+      color: #1a73e8;
+      background: #f0f4ff;
+      padding: 4px 8px;
+      border-radius: 6px;
+      cursor: pointer;
+      user-select: all;
+      transition: background 0.15s;
+      word-break: break-all;
+    }
+
+    .flag-url:hover {
+      background: #dce8ff;
+    }
+
+    .copy-hint {
+      font-size: 11px;
+      color: #999;
+      margin-top: 12px;
+    }
+
+    /* Form fields */
+    .field {
+      margin-bottom: 18px;
+    }
+
+    .field:last-child {
+      margin-bottom: 0;
+    }
+
+    .field label {
+      display: block;
+      font-size: 13px;
+      font-weight: 600;
+      color: #444;
+      margin-bottom: 6px;
+    }
+
+    .field textarea {
+      width: 100%;
+      min-height: 80px;
+      padding: 10px 12px;
+      border: 1px solid #ddd;
+      border-radius: 8px;
+      font-family: inherit;
+      font-size: 13px;
+      line-height: 1.6;
+      color: #333;
+      resize: vertical;
+      transition: border-color 0.15s;
+      background: #fafafa;
+    }
+
+    .field textarea:focus {
+      outline: none;
+      border-color: #1a73e8;
+      background: #fff;
+    }
+
+    .field select {
+      width: 100%;
+      padding: 9px 12px;
+      border: 1px solid #ddd;
+      border-radius: 8px;
+      font-family: inherit;
+      font-size: 13px;
+      color: #333;
+      background: #fafafa;
+      cursor: pointer;
+      transition: border-color 0.15s;
+      appearance: none;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%23888' d='M6 8L1 3h10z'/%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: right 12px center;
+    }
+
+    .field select:focus {
+      outline: none;
+      border-color: #1a73e8;
+      background-color: #fff;
+    }
+
+    .field input[type="number"] {
+      width: 100px;
+      padding: 9px 12px;
+      border: 1px solid #ddd;
+      border-radius: 8px;
+      font-family: inherit;
+      font-size: 13px;
+      color: #333;
+      background: #fafafa;
+      transition: border-color 0.15s;
+    }
+
+    .field input[type="number"]:focus {
+      outline: none;
+      border-color: #1a73e8;
+      background: #fff;
+    }
+
+    .field-hint {
+      font-size: 11.5px;
+      color: #999;
+      margin-top: 4px;
+    }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 9px 20px;
+      border: none;
+      border-radius: 8px;
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: filter 0.15s, opacity 0.15s;
+    }
+
+    .btn:hover {
+      filter: brightness(0.95);
+    }
+
+    .btn:active {
+      filter: brightness(0.9);
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #1a73e8, #4fc3f7);
+      color: #fff;
+    }
+
+    .btn-danger {
+      background: #fce8e6;
+      color: #c5221f;
+    }
+
+    .btn-danger:hover {
+      background: #f8d7d5;
+    }
+
+    /* Shortcut table */
+    .shortcut-table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+
+    .shortcut-table td {
+      padding: 8px 0;
+      font-size: 13px;
+      border-bottom: 1px solid #f0f0f0;
+    }
+
+    .shortcut-table tr:last-child td {
+      border-bottom: none;
+    }
+
+    .shortcut-table td:first-child {
+      color: #555;
+    }
+
+    .shortcut-table td:last-child {
+      text-align: right;
+    }
+
+    .kbd {
+      display: inline-block;
+      padding: 2px 7px;
+      background: #f0f0f0;
+      border: 1px solid #ddd;
+      border-radius: 4px;
+      font-family: 'SF Mono', 'Fira Code', 'Consolas', monospace;
+      font-size: 11.5px;
+      color: #333;
+      line-height: 1.6;
+    }
+
+    /* Save bar */
+    .save-bar {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      background: #fff;
+      border-top: 1px solid #eee;
+      padding: 14px 20px;
+      display: flex;
+      justify-content: center;
+      z-index: 100;
+    }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      bottom: 80px;
+      left: 50%;
+      transform: translateX(-50%) translateY(10px);
+      background: #1a73e8;
+      color: #fff;
+      padding: 10px 24px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s, transform 0.2s;
+      z-index: 200;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    /* History section inline layout */
+    .history-row {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+
+    /* Toggle switch */
+    .toggle-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 0;
+      border-bottom: 1px solid #f0f0f0;
+    }
+
+    .toggle-row:last-child {
+      border-bottom: none;
+    }
+
+    .toggle-label {
+      font-size: 13px;
+      font-weight: 500;
+      color: #333;
+    }
+
+    .toggle-switch {
+      position: relative;
+      width: 44px;
+      height: 24px;
+      display: inline-block;
+    }
+
+    .toggle-switch input {
+      opacity: 0;
+      width: 0;
+      height: 0;
+    }
+
+    .toggle-slider {
+      position: absolute;
+      inset: 0;
+      background: #ccc;
+      border-radius: 24px;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+
+    .toggle-slider::before {
+      content: '';
+      position: absolute;
+      left: 2px;
+      top: 2px;
+      width: 20px;
+      height: 20px;
+      background: #fff;
+      border-radius: 50%;
+      transition: transform 0.2s;
+    }
+
+    .toggle-switch input:checked + .toggle-slider {
+      background: #1a73e8;
+    }
+
+    .toggle-switch input:checked + .toggle-slider::before {
+      transform: translateX(20px);
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <!-- Header -->
+    <div class="header">
+      <h1>Fluent</h1>
+      <p>On-device AI 번역 · 요약 · 다듬기</p>
+    </div>
+
+    <!-- 0. Feature Toggles -->
+    <div class="section">
+      <div class="section-title">
+        <svg viewBox="0 0 16 16" fill="currentColor" width="16" height="16"><path d="M8 0a8 8 0 100 16A8 8 0 008 0zm3.78 5.28a.75.75 0 00-1.06-1.06L7 7.94 5.28 6.22a.75.75 0 00-1.06 1.06l2.25 2.25a.75.75 0 001.06 0l4.25-4.25z"/></svg>
+        기능 활성화
+      </div>
+
+      <div class="toggle-row">
+        <label class="toggle-label" for="enable-translate">번역</label>
+        <label class="toggle-switch"><input type="checkbox" id="enable-translate" checked><span class="toggle-slider"></span></label>
+      </div>
+      <div class="toggle-row">
+        <label class="toggle-label" for="enable-summarize">요약</label>
+        <label class="toggle-switch"><input type="checkbox" id="enable-summarize" checked><span class="toggle-slider"></span></label>
+      </div>
+      <div class="toggle-row">
+        <label class="toggle-label" for="enable-rewrite">다듬기</label>
+        <label class="toggle-switch"><input type="checkbox" id="enable-rewrite" checked><span class="toggle-slider"></span></label>
+      </div>
+      <div class="toggle-row">
+        <label class="toggle-label" for="enable-bubble">Fluent 버블 (우하단 플로팅 아이콘)</label>
+        <label class="toggle-switch"><input type="checkbox" id="enable-bubble" checked><span class="toggle-slider"></span></label>
+      </div>
+    </div>
+
+    <!-- 1. Model Status / Setup Guide -->
+    <div class="section">
+      <div class="section-title">
+        <svg viewBox="0 0 16 16" fill="currentColor" width="16" height="16"><path d="M8 1.5a6.5 6.5 0 100 13 6.5 6.5 0 000-13zM0 8a8 8 0 1116 0A8 8 0 010 8zm9-3a1 1 0 11-2 0 1 1 0 012 0zM6.75 7.75a.75.75 0 000 1.5H7v2.25a.75.75 0 001.5 0v-3a.75.75 0 00-.75-.75h-1z"/></svg>
+        모델 설정 안내
+      </div>
+      <div class="notice">
+        이 확장 프로그램은 Chrome의 내장 AI API를 사용합니다. 아래 플래그를 활성화한 후 Chrome을 재시작하세요.
+      </div>
+
+      <div class="flag-item">
+        <span class="flag-label">On-device 모델</span>
+        <code class="flag-url" title="클릭하여 선택">chrome://flags/#optimization-guide-on-device-model</code>
+      </div>
+      <div class="flag-item">
+        <span class="flag-label">Prompt API</span>
+        <code class="flag-url" title="클릭하여 선택">chrome://flags/#prompt-api-for-gemini-nano</code>
+      </div>
+      <div class="flag-item">
+        <span class="flag-label">Rewriter API</span>
+        <code class="flag-url" title="클릭하여 선택">chrome://flags/#rewriter-api-for-gemini-nano</code>
+      </div>
+      <div class="flag-item">
+        <span class="flag-label">모델 다운로드 확인</span>
+        <code class="flag-url" title="클릭하여 선택">chrome://on-device-internals/</code>
+      </div>
+
+      <p class="copy-hint">* 보안 정책으로 chrome:// 주소는 자동으로 열 수 없습니다. 주소를 클릭하여 선택한 후 복사해서 주소창에 붙여넣으세요.</p>
+    </div>
+
+    <!-- 2. Rewriter Prompt Settings -->
+    <div class="section">
+      <div class="section-title">
+        <svg viewBox="0 0 16 16" fill="currentColor" width="16" height="16"><path d="M11.013 1.427a1.75 1.75 0 012.474 0l1.086 1.086a1.75 1.75 0 010 2.474l-8.61 8.61c-.21.21-.47.364-.756.445l-3.251.93a.75.75 0 01-.927-.928l.929-3.25c.081-.286.235-.547.445-.758l8.61-8.61zM11.189 3L3 11.19v.001l-.463 1.62 1.62-.464L12.998 3.5 11.189 3z"/></svg>
+        다듬기 프롬프트 설정
+      </div>
+
+      <div class="field">
+        <label for="context-ko">한국어 다듬기 프롬프트</label>
+        <textarea id="context-ko" rows="3"></textarea>
+      </div>
+
+      <div class="field">
+        <label for="context-en">영어 다듬기 프롬프트</label>
+        <textarea id="context-en" rows="3"></textarea>
+      </div>
+
+      <div class="field">
+        <label for="tone">문체 (Tone)</label>
+        <select id="tone">
+          <option value="more-formal">격식체 (more-formal)</option>
+          <option value="as-is">원문 유지 (as-is)</option>
+          <option value="more-casual">구어체 (more-casual)</option>
+        </select>
+      </div>
+    </div>
+
+    <!-- 2.5. Summarizer Settings -->
+    <div class="section">
+      <div class="section-title">
+        <svg viewBox="0 0 16 16" fill="currentColor" width="16" height="16"><path d="M2 4a1 1 0 011-1h10a1 1 0 110 2H3a1 1 0 01-1-1zm0 4a1 1 0 011-1h10a1 1 0 110 2H3a1 1 0 01-1-1zm1 3a1 1 0 100 2h6a1 1 0 100-2H3z"/></svg>
+        요약 설정
+      </div>
+
+      <div class="field">
+        <label for="summarize-type">요약 타입</label>
+        <select id="summarize-type">
+          <option value="tldr">TL;DR (핵심 요약)</option>
+          <option value="key-points">Key Points (핵심 포인트)</option>
+          <option value="teaser">Teaser (미리보기)</option>
+          <option value="headline">Headline (제목)</option>
+        </select>
+      </div>
+
+      <div class="field">
+        <label for="summarize-length">요약 길이</label>
+        <select id="summarize-length">
+          <option value="short">짧게</option>
+          <option value="medium">보통</option>
+          <option value="long">길게</option>
+        </select>
+      </div>
+    </div>
+
+    <!-- 3. History Settings -->
+    <div class="section">
+      <div class="section-title">
+        <svg viewBox="0 0 16 16" fill="currentColor" width="16" height="16"><path d="M1.643 3.143L.427 1.927A.25.25 0 000 2.104V5.75c0 .138.112.25.25.25h3.646a.25.25 0 00.177-.427L2.715 4.215a6.5 6.5 0 11-1.18 4.458.75.75 0 10-1.493.154 8.001 8.001 0 101.6-5.684zM7.75 4a.75.75 0 01.75.75v2.992l2.028.812a.75.75 0 01-.557 1.392l-2.5-1A.75.75 0 017 8.25v-3.5A.75.75 0 017.75 4z"/></svg>
+        기록 설정
+      </div>
+
+      <div class="history-row">
+        <div class="field" style="flex:1">
+          <label for="max-cards">최대 카드 수</label>
+          <input type="number" id="max-cards" min="1" max="50" value="10">
+          <p class="field-hint">1 ~ 50개 (기본값: 10)</p>
+        </div>
+        <div>
+          <button class="btn btn-danger" id="btn-clear">기록 전체 삭제</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 4. Keyboard Shortcuts -->
+    <div class="section">
+      <div class="section-title">
+        <svg viewBox="0 0 16 16" fill="currentColor" width="16" height="16"><path d="M0 3.75C0 2.784.784 2 1.75 2h12.5c.966 0 1.75.784 1.75 1.75v8.5A1.75 1.75 0 0114.25 14H1.75A1.75 1.75 0 010 12.25zM1.75 3.5a.25.25 0 00-.25.25v8.5c0 .138.112.25.25.25h12.5a.25.25 0 00.25-.25v-8.5a.25.25 0 00-.25-.25zM3.5 6a1 1 0 112 0 1 1 0 01-2 0zm4 0a1 1 0 112 0 1 1 0 01-2 0zm4 0a1 1 0 112 0 1 1 0 01-2 0zM3 10.5a.5.5 0 01.5-.5h9a.5.5 0 010 1h-9a.5.5 0 01-.5-.5z"/></svg>
+        키보드 단축키
+      </div>
+
+      <table class="shortcut-table">
+        <tr>
+          <td>전체 페이지 번역</td>
+          <td><span class="kbd">⇧</span> <span class="kbd">⌥</span> <span class="kbd">A</span></td>
+        </tr>
+        <tr>
+          <td>선택 영역 번역 (입력 필드)</td>
+          <td><span class="kbd">⇧</span> <span class="kbd">⌥</span> <span class="kbd">T</span></td>
+        </tr>
+        <tr>
+          <td>선택 영역 요약 (입력 필드)</td>
+          <td><span class="kbd">⇧</span> <span class="kbd">⌥</span> <span class="kbd">S</span></td>
+        </tr>
+        <tr>
+          <td>선택 영역 다듬기 (입력 필드)</td>
+          <td><span class="kbd">⇧</span> <span class="kbd">⌥</span> <span class="kbd">R</span></td>
+        </tr>
+      </table>
+
+      <p class="copy-hint" style="margin-top: 12px;">
+        단축키를 변경하려면 아래 주소로 이동하세요:<br>
+        <code class="flag-url" title="클릭하여 선택" style="display:inline-block; margin-top:4px;">chrome://extensions/shortcuts</code>
+      </p>
+    </div>
+  </div>
+
+  <!-- Save bar -->
+  <div class="save-bar">
+    <button class="btn btn-primary" id="btn-save">설정 저장</button>
+  </div>
+
+  <!-- Toast -->
+  <div class="toast" id="toast">저장됨</div>
+
+  <script src="options.js"></script>
+</body>
+</html>
