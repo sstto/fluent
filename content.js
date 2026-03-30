@@ -94,32 +94,48 @@
     }
 
     state = 'translating';
+    const engine = useNanoTranslate ? 'Nano' : 'API';
 
-    if (!('Translator' in self)) {
-      flashIndicator('Translator API 미지원 (Chrome 138+ 필요)', 'pt-error', 3000);
-      state = 'original';
-      return;
-    }
-
-    try {
-      const avail = await Translator.availability({ sourceLanguage: srcLang, targetLanguage: 'ko' });
-      if (avail === 'unavailable') {
-        flashIndicator(`${srcLang} → ko 번역 미지원`, 'pt-error', 3000);
+    // Nano mode: only needs LanguageModel
+    // API mode: needs Translator API
+    if (!useNanoTranslate) {
+      if (!('Translator' in self)) {
+        flashIndicator('Translator API 미지원 (Chrome 138+ 필요)', 'pt-error', 3000);
         state = 'original';
         return;
       }
+    } else {
+      if (!('LanguageModel' in self)) {
+        flashIndicator('Prompt API 미지원 (Chrome 138+ 필요)', 'pt-error', 3000);
+        state = 'original';
+        return;
+      }
+    }
 
-      showIndicator('모델 준비 중...', 'pt-progress');
+    try {
+      if (!useNanoTranslate) {
+        const avail = await Translator.availability({ sourceLanguage: srcLang, targetLanguage: 'ko' });
+        if (avail === 'unavailable') {
+          flashIndicator(`${srcLang} → ko 번역 미지원`, 'pt-error', 3000);
+          state = 'original';
+          return;
+        }
 
-      translator = await Translator.create({
-        sourceLanguage: srcLang,
-        targetLanguage: 'ko',
-        monitor(m) {
-          m.addEventListener('downloadprogress', (e) => {
-            showIndicator(`모델 다운로드 ${Math.round(e.loaded * 100)}%`, 'pt-progress');
-          });
-        },
-      });
+        showIndicator('모델 준비 중...', 'pt-progress');
+
+        translator = await Translator.create({
+          sourceLanguage: srcLang,
+          targetLanguage: 'ko',
+          monitor(m) {
+            m.addEventListener('downloadprogress', (e) => {
+              showIndicator(`모델 다운로드 ${Math.round(e.loaded * 100)}%`, 'pt-progress');
+            });
+          },
+        });
+      } else {
+        showIndicator('Nano 세션 준비 중...', 'pt-progress');
+        await getNanoSession();
+      }
 
       const elements = collectElements();
       const total = elements.length;
@@ -141,11 +157,11 @@
         store.set(id, { element: el, html: el.innerHTML });
         el.setAttribute('data-pt-id', id);
 
-        showIndicator(`번역 중... (${i + 1}/${total})`, 'pt-progress');
+        showIndicator(`번역 중 (${engine})... (${i + 1}/${total})`, 'pt-progress');
 
         for (const textNode of textNodes) {
           const text = textNode.textContent.trim();
-          if (text) textNode.textContent = await translator.translate(text);
+          if (text) textNode.textContent = await doTranslate(text, srcLang, 'ko');
         }
 
         // Cache translated result for instant flip-flop
@@ -154,10 +170,10 @@
 
       if (state === 'translating') {
         state = 'translated';
-        showIndicator(`번역 완료 (${srcLang.toUpperCase()} → KO) · 원문 보기`, 'pt-done');
+        showIndicator(`번역 완료 (${srcLang.toUpperCase()} → KO, ${engine}) · 원문 보기`, 'pt-done');
       }
     } catch (err) {
-      console.error('[PrivacyTranslator]', err);
+      console.error('[Fluent]', err);
       flashIndicator(`오류: ${err.message}`, 'pt-error', 4000);
       restorePage();
     }
